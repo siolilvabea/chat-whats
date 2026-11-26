@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Interno - WhatsApp Corporativo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="chat-container">
+
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Conversas</h2>
+            </div>
+
+            <div class="conversa">
+                <div class="avatar">E</div>
+                <div class="conversa-info">
+                    <h3>Equipe da Empresa</h3>
+                    <p>Chat geral</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="chat">
+
+            <header class="chat-header">
+                <div class="avatar">E</div>
+
+                <div class="chat-info">
+                    <h2>Equipe da Empresa</h2>
+                    <p id="status">Conectando...</p>
+                </div>
+
+                <div class="usuario-logado">
+                    <span id="nome-usuario"></span>
+                    <button type="button" id="btn-sair" class="btn-sair">Sair</button>
+                </div>
+            </header>
+
+            <section id="mensagens" class="mensagens">
+                <div class="mensagem-sistema">
+                    Bem-vindo ao chat interno da empresa!
+                </div>
+            </section>
+
+            <form id="formulario-mensagem" class="campo-mensagem">
+                <input
+                    type="text"
+                    id="mensagem"
+                    placeholder="Digite uma mensagem..."
+                    autocomplete="off"
+                    maxlength="1000"
+                    required
+                >
+
+                <button type="submit">Enviar</button>
+            </form>
+
+        </main>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+        const socket = io();
+
+        const parametros = new URLSearchParams(window.location.search);
+        const nome = parametros.get('nome');
+
+        const nomeUsuario = document.getElementById('nome-usuario');
+        const status = document.getElementById('status');
+        const mensagens = document.getElementById('mensagens');
+        const formulario = document.getElementById('formulario-mensagem');
+        const campoMensagem = document.getElementById('mensagem');
+        const btnSair = document.getElementById('btn-sair');
+
+        if (!nome || nome.trim() === '') {
+            window.location.href = 'index.html';
+        }
+
+        nomeUsuario.textContent = nome;
+
+        // Ação do botão Sair
+        btnSair.addEventListener('click', () => {
+            socket.disconnect();
+            window.location.href = 'index.html';
+        });
+
+        // Adiciona uma mensagem na tela
+        function adicionarMensagem(dados) {
+            const elemento = document.createElement('div');
+
+            elemento.classList.add('mensagem');
+
+            if (dados.nome === nome) {
+                elemento.classList.add('minha-mensagem');
+            } else {
+                elemento.classList.add('outra-mensagem');
+            }
+
+            const autor = document.createElement('strong');
+            autor.textContent = dados.nome;
+
+            const texto = document.createElement('p');
+            texto.textContent = dados.mensagem;
+
+            const horario = document.createElement('small');
+            horario.textContent = dados.horario || '';
+
+            elemento.appendChild(autor);
+            elemento.appendChild(texto);
+            elemento.appendChild(horario);
+
+            mensagens.appendChild(elemento);
+            mensagens.scrollTop = mensagens.scrollHeight;
+        }
+
+        // Conecta o usuário ao chat
+        socket.on('connect', () => {
+            status.textContent = 'Online';
+            socket.emit('entrar', nome);
+        });
+
+        // Recebe o histórico de mensagens
+        socket.on('historico', (historico) => {
+            mensagens.innerHTML = '';
+
+            historico.forEach((dados) => {
+                adicionarMensagem(dados);
+            });
+        });
+
+        // Envia uma mensagem
+        formulario.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            const mensagem = campoMensagem.value.trim();
+
+            if (mensagem === '') {
+                return;
+            }
+
+            socket.emit('chat message', mensagem);
+
+            campoMensagem.value = '';
+            campoMensagem.focus();
+        });
+
+        // Recebe mensagens enviadas pelos usuários
+        socket.on('chat message', (dados) => {
+            adicionarMensagem(dados);
+        });
+
+        // Aviso quando alguém entra
+        socket.on('usuario entrou', (nome) => {
+            const aviso = document.createElement('div');
+            aviso.classList.add('mensagem-sistema');
+            aviso.textContent = nome + ' entrou no chat.';
+            mensagens.appendChild(aviso);
+        });
+
+        // Aviso quando alguém sai
+        socket.on('usuario saiu', (nome) => {
+            const aviso = document.createElement('div');
+            aviso.classList.add('mensagem-sistema');
+            aviso.textContent = nome + ' saiu do chat.';
+            mensagens.appendChild(aviso);
+        });
+
+        // Atualiza o status da conexão
+        socket.on('disconnect', () => {
+            status.textContent = 'Desconectado';
+        });
+    </script>
+
+</body>
+</html>

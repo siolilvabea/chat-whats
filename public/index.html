@@ -1,0 +1,52 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Whatsapp</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="login-page">
+        <div class="login-container">
+            <h1>WhatsApp Corporativo</h1>
+            <p>Entre no chat interno da empresa</p>
+
+            <form id="login-form">
+                <label for="nome">Nome do funcionário</label>
+                <input
+                    type="text"
+                    id="nome"
+                    placeholder="Digite seu nome"
+                    maxlength="30"
+                    required
+                >
+
+                <button type="submit">Entrar no chat</button>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        const formulario = document.getElementById('login-form');
+        const campoNome = document.getElementById('nome');
+
+        formulario.addEventListener('submit', (event) => {
+            event.preventDefault();
+
+            const nome = campoNome.value.trim();
+
+            if (nome === '') {
+                alert('Digite seu nome para continuar.');
+                return;
+            }
+
+            window.location.href =
+                'chat.html?nome=' + encodeURIComponent(nome);
+        });
+    </script>
+
+</body>
+</html>
